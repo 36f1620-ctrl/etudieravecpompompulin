@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>폼폼푸린 데일리 플래너</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap');
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Gowun Dodum', sans-serif;
+      color: #5c3a21;
+      background-color: #fff6b3;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 450px;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+      box-shadow: 0 0 20px rgba(92, 58, 33, 0.1);
+    }
+
+    /* 화면 전환 공통 */
+    .screen {
+      display: none;
+      width: 100%;
+      min-height: 100vh;
+      padding: 24px 20px;
+      flex-direction: column;
+    }
+    .screen.active {
+      display: flex;
+    }
+
+    /* 캐릭터 흰 배경 제거 효과 */
+    .char-img {
+      mix-blend-mode: multiply;
+      object-fit: contain;
+      user-select: none;
+    }
+
+    /* ---------------------------------
+       1. 인트로 페이지
+    ---------------------------------- */
+    #intro-screen {
+      background: linear-gradient(180deg, #fffbe0 0%, #fff099 100%);
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .today-date {
+      font-family: 'Jua', sans-serif;
+      font-size: 1.5rem;
+      color: #6b4226;
+      margin-bottom: 16px;
+      background: rgba(255, 255, 255, 0.5);
+      padding: 8px 20px;
+      border-radius: 20px;
+    }
+
+    .intro-char {
+      width: 210px;
+      height: 210px;
+      cursor: pointer;
+      transition: transform 0.2s;
+      margin-bottom: 20px;
+    }
+    .intro-char:active {
+      transform: scale(0.95);
+    }
+
+    .dday-container {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.65);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 24px;
+      border: 2px dashed #d4a373;
+    }
+    .dday-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-family: 'Jua', sans-serif;
+      font-size: 1.1rem;
+    }
+    .dday-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .dday-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fff;
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-size: 0.95rem;
+    }
+    .dday-badge {
+      font-family: 'Jua', sans-serif;
+      color: #e07a5f;
+      margin-right: 6px;
+    }
+    .dday-del {
+      background: none;
+      border: none;
+      color: #b08968;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .dday-form {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .dday-form.open { display: flex; }
+    .dday-form input {
+      padding: 8px;
+      border: 1px solid #d4a373;
+      border-radius: 8px;
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      font-family: 'Jua', sans-serif;
+      background: #8d5524;
+      color: #fff;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 25px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #5c3a21;
+    }
+    .btn-primary:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #5c3a21;
+    }
+    .btn-small {
+      font-family: 'Jua', sans-serif;
+      background: #d4a373;
+      color: #fff;
+      border: none;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    /* ---------------------------------
+       2. 메인 페이지
+    ---------------------------------- */
+    #main-screen {
+      background-image: url('bg.jpg');
+      background-size: cover;
+      background-position: bottom center;
+      background-attachment: fixed;
+      padding-bottom: 120px; /* 하단 배경 캐릭터 공간 확보 */
+      gap: 16px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .back-btn {
+      background: rgba(255,255,255,0.7);
+      border: 1.5px solid #8d5524;
+      color: #5c3a21;
+      border-radius: 14px;
+      padding: 4px 12px;
+      font-family: 'Jua', sans-serif;
+      cursor: pointer;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.72);
+      border-radius: 20px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 4px 10px rgba(92, 58, 33, 0.06);
+      backdrop-filter: blur(2px);
+    }
+
+    .card-img {
+      width: 78px;
+      height: 78px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .card-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* 프랑스어 문구 */
+    .quote-fr {
+      font-weight: bold;
+      font-size: 0.98rem;
+      line-height: 1.35;
+      color: #4a2e19;
+    }
+    .quote-ko {
+      display: none;
+      font-size: 0.85rem;
+      color: #8d5524;
+      background: #fff8d6;
+      padding: 6px 8px;
+      border-radius: 8px;
+    }
+    .quote-ko.show { display: block; }
+    .quote-hint {
+      font-size: 0.72rem;
+      color: #9c7a5b;
+    }
+
+    /* 수면 / 식사 입력 */
+    .time-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+    }
+    .time-row input[type="time"],
+    .meal-input {
+      border: 1.5px solid #e0c097;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      background: #fff;
+      color: #5c3a21;
+    }
+    .meal-input { width: 100%; }
+    .sleep-total {
+      font-family: 'Jua', sans-serif;
+      font-size: 0.95rem;
+      color: #e07a5f;
+    }
+
+    /* 공부 동그라미 버튼 섹션 */
+    .study-section {
+      background: rgba(255, 255, 255, 0.72);
+      border-radius: 20px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .study-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Jua', sans-serif;
+      font-size: 0.95rem;
+    }
+    .study-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .circle-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #ffd166;
+      border: 3px solid #8d5524;
+      color: #5c3a21;
+      font-family: 'Jua', sans-serif;
+      font-size: 0.78rem;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 0 #8d5524;
+    }
+    .circle-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #8d5524;
+    }
+    .subject-input {
+      flex: 1;
+      border: 1.5px solid #e0c097;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      background: #fff;
+      color: #5c3a21;
+    }
+    .study-time-badge {
+      font-family: 'Jua', sans-serif;
+      font-size: 0.85rem;
+      color: #6b4226;
+      background: #fff3b0;
+      padding: 4px 8px;
+      border-radius: 10px;
+      min-width: 64px;
+      text-align: center;
+    }
+
+    /* ---------------------------------
+       3. 공부 페이지
+    ---------------------------------- */
+    #study-screen {
+      background: linear-gradient(180deg, #fffbe0 0%, #fff099 100%);
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 20px;
+    }
+    .study-subject-title {
+      font-family: 'Jua', sans-serif;
+      font-size: 1.5rem;
+      color: #6b4226;
+      background: rgba(255,255,255,0.6);
+      padding: 8px 24px;
+      border-radius: 20px;
+    }
+    .study-char {
+      width: 220px;
+      height: 220px;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .study-char:active {
+      transform: scale(0.92);
+    }
+    .stopwatch {
+      font-family: 'Jua', sans-serif;
+      font-size: 3.4rem;
+      color: #5c3a21;
+      letter-spacing: 2px;
+      background: rgba(255,255,255,0.75);
+      padding: 14px 32px;
+      border-radius: 24px;
+      border: 3px solid #d4a373;
+    }
+    .stop-hint {
+      font-size: 0.95rem;
+      color: #8d5524;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+
+  <!-- [1] 인트로 페이지 -->
+  <section id="intro-screen" class="screen active">
+    <div id="today-date" class="today-date"></div>
+    <img id="intro-char-img" class="char-img intro-char" src="img1.jpg" alt="폼폼푸린">
+
+    <div class="dday-container">
+      <div class="dday-header">
+        <span>✨ 나의 디데이 (최대 3개)</span>
+        <button class="btn-small" id="toggle-dday-btn" onclick="toggleDdayForm()">+ 추가</button>
+      </div>
+      <div id="dday-list" class="dday-list"></div>
+      <div id="dday-form" class="dday-form">
+        <input type="text" id="dday-title" placeholder="디데이 내용 (예: 프랑스어 시험)">
+        <input type="date" id="dday-date">
+        <button class="btn-small" onclick="addDday()">저장하기</button>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="goToScreen('main-screen')">오늘의 기록 시작하기 →</button>
+  </section>
+
+  <!-- [2] 메인 페이지 -->
+  <section id="main-screen" class="screen">
+    <div class="top-bar">
+      <button class="back-btn" onclick="goToScreen('intro-screen')">← 인트로</button>
+      <span id="main-date-label" style="font-family:'Jua',sans-serif; font-size:0.95rem;"></span>
+    </div>
+
+    <!-- 오늘의 프랑스어 문구 -->
+    <div class="card">
+      <img src="img4.jpg" class="char-img card-img" alt="폼폼푸린" onclick="toggleQuoteTranslation()">
+      <div class="card-content">
+        <div id="quote-fr" class="quote-fr"></div>
+        <div id="quote-ko" class="quote-ko"></div>
+        <div class="quote-hint">※ 캐릭터를 누르면 한국어 뜻이 보여요</div>
+      </div>
+    </div>
+
+    <!-- 수면 기록 -->
+    <div class="card">
+      <img src="img5.jpg" class="char-img card-img" alt="수면">
+      <div class="card-content">
+        <strong style="font-size:0.95rem;">💤 수면 기록</strong>
+        <div class="time-row">
+          <span>취침</span>
+          <input type="time" id="sleep-start" onchange="calcSleep()">
+          <span>기상</span>
+          <input type="time" id="sleep-end" onchange="calcSleep()">
+        </div>
+        <div id="sleep-total" class="sleep-total">총 수면: -시간 -분</div>
+      </div>
+    </div>
+
+    <!-- 공부 섹션 1 (오전) -->
+    <div class="study-section" id="study-sec-0"></div>
+
+    <!-- 점심 식사 -->
+    <div class="card">
+      <img src="img6.jpg" class="char-img card-img" alt="점심">
+      <div class="card-content">
+        <div class="time-row" style="justify-content:space-between;">
+          <strong>🍽 점심 식사</strong>
+          <input type="time" id="lunch-time" onchange="saveMainData()">
+        </div>
+        <input type="text" id="lunch-menu" class="meal-input" placeholder="점심 메뉴를 기록해보세요" oninput="saveMainData()">
+      </div>
+    </div>
+
+    <!-- 공부 섹션 2 (오후) -->
+    <div class="study-section" id="study-sec-1"></div>
+
+    <!-- 저녁 식사 -->
+    <div class="card">
+      <img src="img7.jpg" class="char-img card-img" alt="저녁">
+      <div class="card-content">
+        <div class="time-row" style="justify-content:space-between;">
+          <strong>🍮 저녁 식사</strong>
+          <input type="time" id="dinner-time" onchange="saveMainData()">
+        </div>
+        <input type="text" id="dinner-menu" class="meal-input" placeholder="저녁 메뉴를 기록해보세요" oninput="saveMainData()">
+      </div>
+    </div>
+
+    <!-- 공부 섹션 3 (저녁 이후) -->
+    <div class="study-section" id="study-sec-2"></div>
+  </section>
+
+  <!-- [3] 공부 페이지 -->
+  <section id="study-screen" class="screen">
+    <div id="study-subject-title" class="study-subject-title">공부 중</div>
+    <img src="img8.jpg" class="char-img study-char" alt="정지" onclick="stopStudy()">
+    <div id="stopwatch" class="stopwatch">00:00:00</div>
+    <div class="stop-hint">폼폼푸린 사진을 누르면 정지하고 메인으로 돌아가요!</div>
+  </section>
+
+</div>
+
+<script>
+  // 1. 한국 표준시(KST) 오늘 날짜 구하기
+  function getKSTDate() {
+    const now = new Date();
+    const kst = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Seoul" }));
+    return kst;
+  }
+
+  function formatDateKR(date) {
+    const y = date.getFullYear();
+    const m = date.getMonth() + 1;
+    const d = date.getDate();
+    const days = ['일', '월', '화', '수', '목', '금', '토'];
+    return `${y}년 ${m}월 ${d}일 (${days[date.getDay()]})`;
+  }
+
+  function getDateKey() {
+    const kst = getKSTDate();
+    return `${kst.getFullYear()}-${String(kst.getMonth() + 1).padStart(2, '0')}-${String(kst.getDate()).padStart(2, '0')}`;
+  }
+
+  // 2. A2~B1 프랑스어 문구 목록 (날짜에 따라 매일 변경)
+  const frenchQuotes = [
+    { fr: "Petit à petit, l'oiseau fait son nid.", ko: "조금씩 조금씩, 새는 자신의 둥지를 만든다. (천리 길도 한 걸음부터)" },
+    { fr: "Il n'est jamais trop tard pour apprendre.", ko: "배우기에 너무 늦은 때는 결코 없다." },
+    { fr: "Chaque jour est une nouvelle chance de réussir.", ko: "매일은 성공할 수 있는 새로운 기회이다." },
+    { fr: "Le succès, c'est de tomber sept fois et de se relever huit.", ko: "성공이란 일곱 번 넘어지고 여덟 번 일어나는 것이다." },
+    { fr: "On ne voit bien qu'avec le cœur.", ko: "마음으로 보아야만 비로소 잘 보인다. (어린 왕자)" },
+    { fr: "Crois en toi et tout devient possible.", ko: "너 자신을 믿어라, 그러면 모든 것이 가능해진다." },
+    { fr: "La patience est amère, mais son fruit est doux.", ko: "인내는 쓰지만 그 열매는 달다." },
+    { fr: "Fais de ta vie un rêve, et d'un rêve, une réalité.", ko: "인생을 꿈으로 만들고, 꿈을 현실로 만들어라." },
+    { fr: "Un petit pas aujourd'hui, un grand bond demain.", ko: "오늘의 작은 한 걸음이 내일의 큰 도약이 된다." },
+    { fr: "Le bonheur est souvent la seule chose qu'on puisse donner sans l'avoir.", ko: "행복은 흔히 자신이 가지지 않고도 줄 수 있는 유일한 것이다." }
+  ];
+
+  // 상태 데이터
+  let ddays = JSON.parse(localStorage.getItem('ppp_ddays') || '[]');
+  const todayKey = getDateKey();
+  let dailyData = JSON.parse(localStorage.getItem('ppp_daily_' + todayKey) || JSON.stringify({
+    sleepStart: '',
+    sleepEnd: '',
+    lunchTime: '',
+    lunchMenu: '',
+    dinnerTime: '',
+    dinnerMenu: '',
+    studySections: [
+      [{ name: '', seconds: 0 }],
+      [{ name: '', seconds: 0 }],
+      [{ name: '', seconds: 0 }]
+    ]
+  }));
+
+  // 스톱워치 변수
+  let timerInterval = null;
+  let elapsedSeconds = 0;
+  let activeSecIdx = 0;
+  let activeSubIdx = 0;
+
+  // 초기화
+  function init() {
+    const kst = getKSTDate();
+    document.getElementById('today-date').textContent = formatDateKR(kst);
+    document.getElementById('main-date-label').textContent = formatDateKR(kst);
+
+    // 인트로 캐릭터 2개 랜덤 표시
+    const introImgs = ['img1.jpg', 'img2.jpg'];
+    const randImg = introImgs[Math.floor(Math.random() * introImgs.length)];
+    document.getElementById('intro-char-img').src = randImg;
+
+    // 오늘의 프랑스어 문구 선택
+    const dayOfYear = Math.floor((kst - new Date(kst.getFullYear(), 0, 0)) / 86400000);
+    const q = frenchQuotes[dayOfYear % frenchQuotes.length];
+    document.getElementById('quote-fr').textContent = `"${q.fr}"`;
+    document.getElementById('quote-ko').textContent = q.ko;
+
+    renderDdays();
+    loadMainData();
+  }
+
+  function goToScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    window.scrollTo(0, 0);
+  }
+
+  // 디데이 기능 (최대 3개)
+  function toggleDdayForm() {
+    if (ddays.length >= 3) {
+      alert('디데이는 최대 3개까지 설정할 수 있어요!');
+      return;
+    }
+    document.getElementById('dday-form').classList.toggle('open');
+  }
+
+  function addDday() {
+    const title = document.getElementById('dday-title').value.trim();
+    const dateVal = document.getElementById('dday-date').value;
+    if (!title || !dateVal) {
+      alert('내용과 날짜를 모두 입력해 주세요.');
+      return;
+    }
+    ddays.push({ title, date: dateVal });
+    localStorage.setItem('ppp_ddays', JSON.stringify(ddays));
+    document.getElementById('dday-title').value = '';
+    document.getElementById('dday-date').value = '';
+    document.getElementById('dday-form').classList.remove('open');
+    renderDdays();
+  }
+
+  function deleteDday(idx) {
+    ddays.splice(idx, 1);
+    localStorage.setItem('ppp_ddays', JSON.stringify(ddays));
+    renderDdays();
+  }
+
+  function renderDdays() {
+    const list = document.getElementById('dday-list');
+    const today = getKSTDate();
+    today.setHours(0, 0, 0, 0);
+
+    if (ddays.length === 0) {
+      list.innerHTML = '<div style="font-size:0.85rem; color:#9c7a5b;">등록된 디데이가 없습니다.</div>';
+      return;
+    }
+
+    list.innerHTML = ddays.map((item, idx) => {
+      const target = new Date(item.date + 'T00:00:00');
+      const diff = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+      const badge = diff === 0 ? 'D-Day' : (diff > 0 ? `D-${diff}` : `D+${Math.abs(diff)}`);
+      return `
+        <div class="dday-item">
+          <div><span class="dday-badge">${badge}</span>${item.title}</div>
+          <button class="dday-del" onclick="deleteDday(${idx})">✕</button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // 프랑스어 뜻 토글
+  function toggleQuoteTranslation() {
+    document.getElementById('quote-ko').classList.toggle('show');
+  }
+
+  // 수면 시간 계산
+  function calcSleep() {
+    const start = document.getElementById('sleep-start').value;
+    const end = document.getElementById('sleep-end').value;
+    dailyData.sleepStart = start;
+    dailyData.sleepEnd = end;
+    saveMainData();
+
+    if (!start || !end) {
+      document.getElementById('sleep-total').textContent = '총 수면: -시간 -분';
+      return;
+    }
+    const [sh, sm] = start.split(':').map(Number);
+    const [eh, em] = end.split(':').map(Number);
+    let diffMin = (eh * 60 + em) - (sh * 60 + sm);
+    if (diffMin < 0) diffMin += 24 * 60; // 자정 넘김 처리
+    const h = Math.floor(diffMin / 60);
+    const m = diffMin % 60;
+    document.getElementById('sleep-total').textContent = `총 수면: ${h}시간 ${m}분`;
+  }
+
+  function loadMainData() {
+    document.getElementById('sleep-start').value = dailyData.sleepStart || '';
+    document.getElementById('sleep-end').value = dailyData.sleepEnd || '';
+    document.getElementById('lunch-time').value = dailyData.lunchTime || '';
+    document.getElementById('lunch-menu').value = dailyData.lunchMenu || '';
+    document.getElementById('dinner-time').value = dailyData.dinnerTime || '';
+    document.getElementById('dinner-menu').value = dailyData.dinnerMenu || '';
+    calcSleep();
+    renderStudySections();
+  }
+
+  function saveMainData() {
+    dailyData.lunchTime = document.getElementById('lunch-time').value;
+    dailyData.lunchMenu = document.getElementById('lunch-menu').value;
+    dailyData.dinnerTime = document.getElementById('dinner-time').value;
+    dailyData.dinnerMenu = document.getElementById('dinner-menu').value;
+    localStorage.setItem('ppp_daily_' + todayKey, JSON.stringify(dailyData));
+  }
+
+  // 공부 섹션 렌더링 (섹션별 최대 3과목)
+  function formatTimeShort(sec) {
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    if (h > 0) return `${h}시간 ${m}분`;
+    if (m > 0) return `${m}분 ${s}초`;
+    return `${s}초`;
+  }
+
+  function formatStopwatch(sec) {
+    const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+    const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return `${h}:${m}:${s}`;
+  }
+
+  function renderStudySections() {
+    const labels = ['📖 오전 공부', '📖 오후 공부', '📖 저녁 공부'];
+    for (let sIdx = 0; sIdx < 3; sIdx++) {
+      const container = document.getElementById(`study-sec-${sIdx}`);
+      const subs = dailyData.studySections[sIdx];
+      let html = `
+        <div class="study-header">
+          <span>${labels[sIdx]}</span>
+          ${subs.length < 3 ? `<button class="btn-small" onclick="addSubject(${sIdx})">+ 과목 추가</button>` : ''}
+        </div>
+      `;
+      subs.forEach((sub, subIdx) => {
+        html += `
+          <div class="study-row">
+            <button class="circle-btn" onclick="startStudy(${sIdx}, ${subIdx})">시작</button>
+            <input type="text" class="subject-input" placeholder="과목 입력" value="${sub.name}"
+              oninput="updateSubjectName(${sIdx}, ${subIdx}, this.value)">
+            <div class="study-time-badge">${formatTimeShort(sub.seconds)}</div>
+          </div>
+        `;
+      });
+      container.innerHTML = html;
+    }
+  }
+
+  function addSubject(secIdx) {
+    if (dailyData.studySections[secIdx].length >= 3) return;
+    dailyData.studySections[secIdx].push({ name: '', seconds: 0 });
+    saveMainData();
+    renderStudySections();
+  }
+
+  function updateSubjectName(secIdx, subIdx, val) {
+    dailyData.studySections[secIdx][subIdx].name = val;
+    saveMainData();
+  }
+
+  // 스톱워치 시작 및 정지
+  function startStudy(secIdx, subIdx) {
+    activeSecIdx = secIdx;
+    activeSubIdx = subIdx;
+    const sub = dailyData.studySections[secIdx][subIdx];
+    elapsedSeconds = sub.seconds || 0;
+
+    document.getElementById('study-subject-title').textContent = sub.name ? `📖 ${sub.name}` : '📖 공부 중';
+    document.getElementById('stopwatch').textContent = formatStopwatch(elapsedSeconds);
+    goToScreen('study-screen');
+
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      elapsedSeconds++;
+      document.getElementById('stopwatch').textContent = formatStopwatch(elapsedSeconds);
+    }, 1000);
+  }
+
+  function stopStudy() {
+    clearInterval(timerInterval);
+    dailyData.studySections[activeSecIdx][activeSubIdx].seconds = elapsedSeconds;
+    saveMainData();
+    renderStudySections();
+    goToScreen('main-screen');
+  }
+
+  init();
+</script>
+</body>
+</html>
